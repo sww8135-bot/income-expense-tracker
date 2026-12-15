@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light" data-accent="violet">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7c3aed">
+<title>MoneyFlow - รายรับรายจ่าย</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== Sidebar / Bottom nav ===== -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-icon">💸</span><span class="logo-text">MoneyFlow</span></div>
+    <nav class="nav">
+      <button class="nav-btn active" data-tab="dashboard"><span>📊</span><b>ภาพรวม</b></button>
+      <button class="nav-btn" data-tab="transactions"><span>🧾</span><b>รายการ</b></button>
+      <button class="nav-btn" data-tab="budget"><span>🎯</span><b>งบประมาณ</b></button>
+      <button class="nav-btn" data-tab="settings"><span>⚙️</span><b>ตั้งค่า</b></button>
+    </nav>
+    <div class="side-foot">
+      <button class="btn ghost full" id="btnSaverSide">🔋 โหมดประหยัดพลังงาน: <b id="saverState">ปิด</b></button>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">ภาพรวม</h1>
+        <p class="sub" id="subTitle">สรุปการเงินของคุณ</p>
+      </div>
+      <div class="top-actions">
+        <div class="month-pick">
+          <button class="icon-btn" id="prevMonth" aria-label="เดือนก่อน">‹</button>
+          <input type="month" id="monthInput">
+          <button class="icon-btn" id="nextMonth" aria-label="เดือนถัดไป">›</button>
+        </div>
+        <button class="icon-btn" id="btnTheme" title="สลับโหมดสว่าง/มืด">🌓</button>
+        <button class="icon-btn" id="btnSaver" title="โหมดประหยัดพลังงาน">🔋</button>
+        <button class="btn primary" id="btnAdd">＋ เพิ่มรายการ</button>
+      </div>
+    </header>
+
+    <!-- ===== Dashboard ===== -->
+    <section class="tab active" id="tab-dashboard">
+      <div class="cards">
+        <div class="card stat balance">
+          <span class="stat-label">ยอดคงเหลือเดือนนี้</span>
+          <strong class="stat-value" id="sumBalance">฿0</strong>
+          <small id="noteBalance">—</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label"><i class="dot inc"></i>รายรับ</span>
+          <strong class="stat-value inc-text" id="sumIncome">฿0</strong>
+          <small id="noteIncome">—</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label"><i class="dot exp"></i>รายจ่าย</span>
+          <strong class="stat-value exp-text" id="sumExpense">฿0</strong>
+          <small id="noteExpense">—</small>
+        </div>
+        <div class="card stat">
+          <span class="stat-label">💎 อัตราการออม</span>
+          <strong class="stat-value" id="sumRate">0%</strong>
+          <div class="mini-bar"><div id="rateBar"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>สัดส่วนรายจ่ายตามหมวด</h3></div>
+          <div class="chart-box"><canvas id="chartCat"></canvas><div class="empty" id="emptyCat">ยังไม่มีรายจ่ายในเดือนนี้</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>รายรับ vs รายจ่าย (6 เดือน)</h3></div>
+          <div class="chart-box"><canvas id="chartTrend"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>ยอดสะสมรายวัน</h3></div>
+          <div class="chart-box"><canvas id="chartDaily"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>💡 ข้อมูลเชิงลึก</h3></div>
+          <div id="insights" class="insights"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>รายการล่าสุด</h3><button class="link" data-goto="transactions">ดูทั้งหมด →</button></div>
+        <div id="recentList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== Transactions ===== -->
+    <section class="tab" id="tab-transactions">
+      <div class="card">
+        <div class="filters">
+          <input type="search" id="fSearch" placeholder="🔍 ค้นหาโน้ต / หมวด / จำนวนเงิน">
+          <select id="fType">
+            <option value="all">ทุกประเภท</option>
+            <option value="income">รายรับ</option>
+            <option value="expense">รายจ่าย</option>
+          </select>
+          <select id="fCat"><option value="all">ทุกหมวด</option></select>
+          <select id="fSort">
+            <option value="date-desc">ใหม่ → เก่า</option>
+            <option value="date-asc">เก่า → ใหม่</option>
+            <option value="amt-desc">จำนวนมาก → น้อย</option>
+            <option value="amt-asc">จำนวนน้อย → มาก</option>
+          </select>
+          <label class="check"><input type="checkbox" id="fAll"> ทุกเดือน</label>
+        </div>
+        <p class="sub" id="txCount"></p>
+        <div id="txList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== Budget ===== -->
+    <section class="tab" id="tab-budget">
+      <div class="grid-2 wide-left">
+        <div class="card">
+          <div class="card-head"><h3>งบประมาณรายหมวด (เดือนนี้)</h3></div>
+          <div class="budget-total" id="budgetTotal"></div>
+          <div id="budgetGrid" class="budget-grid"></div>
+        </div>
+        <div class="card goal">
+          <div class="card-head"><h3>🏆 เป้าหมายการออม</h3></div>
+          <label class="field"><span>ชื่อเป้าหมาย</span><input id="goalName" placeholder="เช่น ซื้อโน้ตบุ๊ก, ทริปญี่ปุ่น"></label>
+          <label class="field"><span>จำนวนเงินเป้าหมาย</span><input id="goalTarget" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+          <button class="btn primary full" id="btnSaveGoal">บันทึกเป้าหมาย</button>
+          <div class="goal-progress">
+            <div class="ring" id="goalRing"><span id="goalPct">0%</span></div>
+            <p id="goalText" class="sub">ตั้งเป้าหมายเพื่อติดตามความคืบหน้า</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Settings ===== -->
+    <section class="tab" id="tab-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>🎨 รูปลักษณ์</h3></div>
+          <div class="setting">
+            <span>ธีม</span>
+            <div class="seg" id="themeBtns">
+              <button data-theme="light">☀️ สว่าง</button>
+              <button data-theme="dark">🌙 มืด</button>
+              <button data-theme="auto">🖥️ อัตโนมัติ</button>
+            </div>
+          </div>
+          <div class="setting">
+            <span>สีหลัก</span>
+            <div class="swatches" id="accentBtns">
+              <button data-accent="violet" style="--c:#7c3aed" aria-label="ม่วง"></button>
+              <button data-accent="blue" style="--c:#2563eb" aria-label="น้ำเงิน"></button>
+              <button data-accent="green" style="--c:#059669" aria-label="เขียว"></button>
+              <button data-accent="pink" style="--c:#db2777" aria-label="ชมพู"></button>
+              <button data-accent="orange" style="--c:#ea580c" aria-label="ส้ม"></button>
+            </div>
+          </div>
+          <div class="setting">
+            <span>สกุลเงิน</span>
+            <select id="selCurrency">
+              <option value="฿">฿ บาท</option>
+              <option value="$">$ ดอลลาร์</option>
+              <option value="€">€ ยูโร</option>
+              <option value="¥">¥ เยน/หยวน</option>
+              <option value="₩">₩ วอน</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>🔋 ประหยัดพลังงาน</h3></div>
+          <div class="setting">
+            <div><span>เปิดโหมดประหยัดพลังงาน</span><small class="hint">ปิดแอนิเมชัน เงา และเอฟเฟกต์ ใช้พื้นหลังดำสนิท (ช่วยประหยัดแบตจอ OLED)</small></div>
+            <label class="switch"><input type="checkbox" id="swSaver"><i></i></label>
+          </div>
+          <div class="setting">
+            <div><span>เปิดอัตโนมัติเมื่อแบตต่ำกว่า 20%</span><small class="hint">ใช้ได้บนเบราว์เซอร์ที่รองรับ (Chrome/Edge/Android)</small></div>
+            <label class="switch"><input type="checkbox" id="swAuto"><i></i></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>💾 ข้อมูล</h3></div>
+          <div class="btn-row">
+            <button class="btn ghost" id="btnExportJson">⬇️ สำรอง JSON</button>
+            <button class="btn ghost" id="btnExportCsv">📄 ส่งออก CSV</button>
+            <label class="btn ghost" for="fileImport">⬆️ นำเข้า JSON</label>
+            <input type="file" id="fileImport" accept=".json,application/json" hidden>
+          </div>
+          <div class="btn-row">
+            <button class="btn ghost" id="btnDemo">🎲 ใส่ข้อมูลตัวอย่าง</button>
+            <button class="btn danger" id="btnClear">🗑️ ล้างข้อมูลทั้งหมด</button>
+          </div>
+          <p class="hint">ข้อมูลเก็บไว้ในเบราว์เซอร์ของคุณ (LocalStorage) ไม่ถูกส่งไปที่ไหน</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<button class="fab" id="fab" aria-label="เพิ่มรายการ">＋</button>
+
+<!-- ===== Modal ===== -->
+<div class="modal" id="modal" aria-hidden="true">
+  <form class="modal-box" id="txForm" autocomplete="off">
+    <div class="card-head"><h3 id="modalTitle">เพิ่มรายการ</h3><button type="button" class="icon-btn" id="btnClose" aria-label="ปิด">✕</button></div>
+    <input type="hidden" id="txId">
+    <div class="seg type-seg" id="typeSeg">
+      <button type="button" data-type="expense" class="active">📉 รายจ่าย</button>
+      <button type="button" data-type="income">📈 รายรับ</button>
+    </div>
+    <label class="field"><span>จำนวนเงิน</span><input id="fAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required></label>
+    <label class="field"><span>หมวดหมู่</span><select id="fCategory"></select></label>
+    <label class="field"><span>วันที่</span><input id="fDate" type="date" required></label>
+    <label class="field"><span>โน้ต (ไม่บังคับ)</span><input id="fNote" maxlength="80" placeholder="เช่น ข้าวมันไก่, ค่าน้ำมัน"></label>
+    <div class="btn-row end">
+      <button type="button" class="btn ghost" id="btnCancel">ยกเลิก</button>
+      <button type="submit" class="btn primary">บันทึก</button>
+    </div>
+  </form>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
