@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายรับ - รายจ่าย</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --income: #16a34a;
+      --expense: #dc2626;
+      --primary: #2563eb;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 1.6rem;
+      text-align: center;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .box .label { font-size: 0.85rem; color: var(--muted); }
+    .box .amount { font-size: 1.25rem; font-weight: 700; margin-top: 6px; }
+    .income-text { color: var(--income); }
+    .expense-text { color: var(--expense); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 120px 1fr 130px auto;
+      gap: 10px;
+    }
+
+    select, input, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    button.add-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.add-btn:hover { opacity: 0.92; }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    li:last-child { border-bottom: none; }
+
+    .item-meta { font-size: 0.8rem; color: var(--muted); }
+
+    .right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: 1px solid #fecaca;
+      color: var(--expense);
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .del-btn:hover { background: #fef2f2; }
+
+    @media (max-width: 600px) {
+      .summary { grid-template-columns: 1fr; }
+      form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>บันทึกรายรับ - รายจ่าย</h1>
+
+    <div class="summary">
+      <div class="box">
+        <div class="label">รายรับทั้งหมด</div>
+        <div class="amount income-text" id="totalIncome">0.00 ฿</div>
+      </div>
+      <div class="box">
+        <div class="label">รายจ่ายทั้งหมด</div>
+        <div class="amount expense-text" id="totalExpense">0.00 ฿</div>
+      </div>
+      <div class="box">
+        <div class="label">คงเหลือ</div>
+        <div class="amount" id="balance">0.00 ฿</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <form id="txForm">
+        <select id="type" aria-label="ประเภทรายการ">
+          <option value="expense">รายจ่าย</option>
+          <option value="income">รายรับ</option>
+        </select>
+        <input type="text" id="title" placeholder="รายละเอียด เช่น ค่าข้าว, เงินเดือน" required />
+        <input type="number" id="amount" placeholder="จำนวนเงิน" step="0.01" min="0.01" required />
+        <button type="submit" class="add-btn">เพิ่มรายการ</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <ul id="txList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "income_expense_items_v1";
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    const txForm = document.getElementById("txForm");
+    const txList = document.getElementById("txList");
+    const totalIncomeEl = document.getElementById("totalIncome");
+    const totalExpenseEl = document.getElementById("totalExpense");
+    const balanceEl = document.getElementById("balance");
+
+    function formatMoney(num) {
+      return num.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ฿";
+    }
+
+    function saveAndRender() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      render();
+    }
+
+    function render() {
+      let income = 0;
+      let expense = 0;
+      txList.innerHTML = "";
+
+      if (items.length === 0) {
+        txList.innerHTML = '<li style="justify-content:center;color:#6b7280;">ยังไม่มีรายการ</li>';
+      }
+
+      items.forEach((item) => {
+        if (item.type === "income") income += item.amount;
+        else expense += item.amount;
+
+        const li = document.createElement("li");
+        const sign = item.type === "income" ? "+" : "-";
+        const colorClass = item.type === "income" ? "income-text" : "expense-text";
+
+        li.innerHTML = `
+          <div>
+            <div>${escapeHtml(item.title)}</div>
+            <div class="item-meta">${item.type === "income" ? "รายรับ" : "รายจ่าย"} • ${item.date}</div>
+          </div>
+          <div class="right">
+            <span class="${colorClass}">${sign}${formatMoney(item.amount)}</span>
+            <button class="del-btn" onclick="deleteItem('${item.id}')">ลบ</button>
+          </div>
+        `;
+        txList.appendChild(li);
+      });
+
+      const balance = income - expense;
+      totalIncomeEl.textContent = formatMoney(income);
+      totalExpenseEl.textContent = formatMoney(expense);
+      balanceEl.textContent = formatMoney(balance);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    window.deleteItem = function (id) {
+      items = items.filter((item) => item.id !== id);
+      saveAndRender();
+    };
+
+    txForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const type = document.getElementById("type").value;
+      const title = document.getElementById("title").value.trim();
+      const amount = parseFloat(document.getElementById("amount").value);
+
+      if (!title || isNaN(amount) || amount <= 0) return;
+
+      items.unshift({
+        id: Date.now().toString(),
+        type,
+        title,
+        amount,
+        date: new Date().toLocaleDateString("th-TH")
+      });
+
+      txForm.reset();
+      document.getElementById("type").value = type;
+      saveAndRender();
+    });
+
+    render();
+  </script>
+</body>
+</html>
